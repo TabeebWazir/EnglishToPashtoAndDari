@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Trainer with Hidden English Pronunciation</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    color:white;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+#container {
+    background:white;
+    color:black;
+    width:90%;
+    max-width:600px;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.3);
+}
+#english { font-size:28px; font-weight:bold; margin-bottom:10px; }
+.word { padding:0 2px; transition: all 0.3s ease; }
+.word.current { color:#ff5722; font-size:32px; transform:scale(1.1); }
+#dari { font-size:26px; color:#ff5722; margin-top:10px; }
+#pashto { font-size:24px; color:#1e8e3e; margin-top:5px; margin-bottom:20px; }
+input { font-size:20px; padding:12px; width:100%; border-radius:8px; border:2px solid #ccc; }
+input:focus { outline:none; border-color:#667eea; box-shadow:0 0 10px #667eea; }
+#progressBar { width:100%; height:10px; background:#ddd; border-radius:10px; margin-top:20px; overflow:hidden; }
+#progress { height:100%; width:0%; background:linear-gradient(to right,#667eea,#764ba2); transition:width 0.4s ease; }
+#completeMessage { font-size:24px; margin-top:20px; color:#28a745; display:none; }
+#restartBtn, #pronounceBtn { display:none; margin-top:15px; padding:12px 20px; font-size:18px; border:none; border-radius:8px; background:#667eea; color:white; cursor:pointer; }
+#speedControlContainer { margin:15px 0; }
+#speedValue { font-weight:bold; margin-left:8px; }
+
+#fullSentenceLabel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 70px;
+    height: 70px;
+    background: #eee;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    font-size: 36px;  /* big emoji */
+    transition: all 0.3s ease;
+}
+
+#fullSentenceLabel input {
+    display: none; /* hide native checkbox */
+}
+
+/* toggle emoji when checked using sibling span */
+#fullSentenceLabel input:checked + .emoji {
+    content: "";  /* not needed, just for clarity */
+}
+
+#fullSentenceLabel span.emoji::before {
+    content: "❌"; /* default */
+}
+
+#fullSentenceLabel input:checked + .emoji::before {
+    content: "✅"; /* checked */
+    transform: scale(1.2);
+}
+
+#fullSentenceLabel span.emoji {
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+/* hover effect */
+#fullSentenceLabel:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+}
+
+</style>
+</head>
+<body>
+
+<div id="container">
+    <div id="english"></div>
+    <div id="dari"></div>
+    <div id="pashto"></div>
+
+    <input type="text" id="input" placeholder="Type the English sentence..." autofocus />
+
+ <div id="speedControlContainer">
+  Speed: 
+  <input type="range" id="speedControl" min="0.5" max="2" step="0.05" value="0.95">
+  <span id="speedValue">0.95x</span>
+</div>
+
+<label id="fullSentenceLabel">
+  <input type="checkbox" id="fullSentenceCheckbox">
+  <span class="emoji"></span>
+</label>
+
+    <div id="progressBar"><div id="progress"></div></div>
+    <div id="completeMessage">🎉 Amazing Job! 🎉</div>
+    <button id="pronounceBtn">Pronounce Sentence</button>
+    <button id="restartBtn">Restart</button>
+</div>
+
+<script>
+const sentences = [
+"Able", "He is able to finish the task well.",
+"Above", "The kite moved above the house.",
+"Accept", "They accept the plan without delay.",
+"Accident", "She reported the accident at once.",
+"Across", "We walked across the yard.",
+"Act", "They act with calm focus.",
+"Add", "Please add sugar to the bowl.",
+"Advice", "He gave advice that helped me think.",
+"After", "We met after school today.",
+"Again", "She tried again with hope.",
+"Against", "He leaned against the rail.",
+"Age", "Her age never limits her skill.",
+"Ago", "They left years ago.",
+"Agree", "We agree on the final point.",
+"Air", "The air felt warm today.",
+"All", "All kids joined the game.",
+"Allow", "They allow visits on Friday.",
+"Almost", "He almost won the race.",
+"Along", "We walked along the quiet path.",
+"Already", "She has already reached home.",
+"Also", "He also took part.",
+"Always", "They always keep their word.",
+"Amazing", "The lake looked amazing at dusk.",
+"Among", "She stood among her peers.",
+"Animal", "The animal slept under the tree.",
+"Answer", "He wrote the answer on paper.",
+"Any", "Pick any card you want.",
+"Appear", "Stars appear as night falls.",
+"Apply", "Many people apply each year.",
+"Area", "This area gets crowded fast.",
+"Arrive", "We arrive early on Monday.",
+"Ask", "Ask her for help when needed.",
+"Assist", "They assist new staff well.",
+"Attend", "We attend classes daily.",
+"Autumn", "Autumn brings soft wind.",
+"Awake", "She stays awake till late.",
+"Aware", "He is aware of the rule.",
+"Award", "She got an award for her work.",
+"Avoid", "They avoid noise at night.",
+"Agreeable", "The plan seems agreeable to all.",
+"Aim", "He aims for steady progress.",
+"Amaze", "The result can amaze anyone.",
+"Anchor", "The ship dropped its anchor.",
+"Angle", "He measured the angle with care.",
+"Ant", "The ant crawled near the leaf.",
+"Ash", "The ash drifted in the air.",
+"Asthma", "His asthma flares in dust.",
+"Attack", "The dog did not attack anyone.",
+"Attempt", "They attempt the task again.",
+"Attract", "Bright lights attract insects.",
+"Author", "The author spoke to the class.",
+"Aunt", "His aunt called in the morning.",
+"Awful", "The food tasted awful today.",
+"Back", "He hurt his back during the run.",
+"Bag", "She kept the keys in her bag.",
+"Ball", "The ball rolled across the yard.",
+"Bank", "He went to the bank for cash.",
+"Base", "The base of the lamp was loose.",
+"Bath", "The kids took a warm bath.",
+"Be", "They want to be on time.",
+"Bear", "He can bear the heavy load.",
+"Beat", "They beat the drum softly.",
+"Bed", "She lay on the bed to rest.",
+"Bee", "A bee rested on the flower.",
+"Beg", "They beg for a second chance.",
+"Bell", "The bell rang at noon.",
+"Best", "She gave her best effort.",
+"Bet", "He will bet on the final match.",
+"Big", "They moved into a big house.",
+"Bill", "The bill came to ten dollars.",
+"Bind", "They bind the pages with tape.",
+"Bird", "The bird sat on the wire.",
+"Bit", "He ate a bit of cake.",
+"Bite", "The dog did not bite anyone.",
+"Black", "She wore a black coat.",
+"Blank", "The page stayed blank.",
+"Bleed", "His knee may bleed a little.",
+"Blink", "Lights blink during storms.",
+"Block", "They live on the next block.",
+"Blood", "Blood spread on the bandage.",
+"Blue", "The room had a blue wall.",
+"Boat", "The boat moved with the tide.",
+"Body", "His body felt tired.",
+"Bold", "She made a bold claim.",
+"Bomb", "The bomb was found unused.",
+"Book", "He read a book each night.",
+"Boot", "She lost one boot in the mud.",
+"Born", "He was born in July.",
+"Both", "Both kids stayed home.",
+"Boss", "The boss called early.",
+"Bottle", "The bottle fell from the shelf.",
+"Bow", "They bow before the act starts.",
+"Call", "She will call him later.",
+"Calm", "He stayed calm during the test.",
+"Care", "She handled the tool with care.",
+"Case", "The case stood open on the desk.",
+"Cat", "The cat slept on the mat.",
+"Catch", "Try to catch the ball.",
+"Chair", "He sat on the wooden chair.",
+"Change", "They change seats often.",
+"Chat", "We chat after work.",
+"Check", "Please check the gate.",
+"Chest", "His chest felt tight.",
+"Child", "A child ran across the path.",
+"Choose", "Choose the right card.",
+"Clean", "They clean the hall daily.",
+"Clear", "The sky stayed clear today.",
+"Clerk", "The clerk wrote the receipt.",
+"Climb", "They climb the hill fast.",
+"Clock", "The clock struck five.",
+"Close", "Close the door softly.",
+"Cloth", "The cloth dried in the sun.",
+"Cloud", "A cloud moved over the town.",
+"Coat", "She hung her coat inside.",
+"Cold", "The drink tasted cold.",
+"Come", "They come early each day.",
+"Cook", "She will cook rice tonight.",
+"Cool", "The wind felt cool.",
+"Corn", "They ate fresh corn.",
+"Cost", "The cost went up.",
+"Cough", "He began to cough again.",
+"Count", "Count the steps slowly.",
+"Cover", "Cover the bowl with a lid.",
+"Cow", "The cow stood near the pond.",
+"Crash", "The glass may crash if dropped.",
+"Cream", "She added cream to tea.",
+"Cross", "Cross the road with care.",
+"Cry", "The child began to cry.",
+"Cup", "He filled the cup with milk.",
+"Cut", "Cut the paper into strips.",
+"Cycle", "She rode her cycle to school.",
+"Dad", "His dad left early.",
+"Daily", "They walk daily before work.",
+"Dance", "They dance at the event.",
+"Dark", "The room turned dark.",
+"Data", "The data showed a clear rise.",
+"Date", "The date is on the note.",
+"Day", "The day ended fast.",
+"Deal", "They deal with stress well.",
+"Dear", "Her dear friend called.",
+"Debate", "They debate the topic in class.",
+"Deep", "The pool felt deep.",
+"Deny", "He may deny the claim.",
+"Desk", "Books sat on the desk.",
+"Destroy", "Heavy rain can destroy crops.",
+"Detail", "She checked each detail.",
+"Develop", "They develop new tools.",
+"Die", "Plants die without water.",
+"Dig", "They dig a small trench.",
+"Dinner", "We ate dinner early.",
+"Direct", "They direct cars at the gate.",
+"Dirty", "His shoes looked dirty.",
+"Dish", "The dish tasted mild.",
+"Do", "Do your best today.",
+"Dog", "The dog barked at night.",
+"Door", "The door stayed open.",
+"Dot", "A dot marked the spot.",
+"Down", "He sat down slowly.",
+"Draw", "She can draw well.",
+"Dream", "His dream felt vivid.",
+"Dress", "She chose a neat dress.",
+"Drink", "They drink water often.",
+"Drive", "He will drive to town.",
+"Drop", "Do not drop the cup.",
+"Dry", "The land looked dry.",
+"Duck", "A duck swam in the pond.",
+"Due", "The fee is due today.",
+"Dust", "Dust settled on the shelf.",
+"Duty", "He does his duty well.",
+"Dwell", "They dwell near the hill.",
+"Each", "Each child got a small gift.",
+"Ear", "He covered his ear with his hand.",
+"Early", "She woke early today.",
+"Earth", "The earth felt warm after rain.",
+"Ease", "She finished the task with ease.",
+"East", "The sun rose in the east.",
+"Eat", "They eat lunch together.",
+"Edge", "He stood near the edge of the cliff.",
+"Edit", "She will edit the file soon.",
+"Egg", "He cracked an egg for breakfast.",
+"Eight", "They reached eight wins this year.",
+"Either", "Choose either card.",
+"Elbow", "His elbow hit the table.",
+"Elder", "Her elder brother called.",
+"Elect", "They elect a leader every year.",
+"Else", "Ask someone else for help.",
+"End", "The path ends near the tree.",
+"Enemy", "He faced his enemy with courage.",
+"Energy", "She has more energy today.",
+"Enjoy", "They enjoy long walks.",
+"Enter", "Enter through the side gate.",
+"Equal", "Both sides are equal.",
+"Error", "She fixed the error quickly.",
+"Escape", "They escape the heat by resting inside.",
+"Even", "She even helped after hours.",
+"Every", "Every seat was full.",
+"Exact", "The exact time is unknown.",
+"Exam", "The exam starts at noon.",
+"Example", "She wrote an example on the board.",
+"Except", "All came except him.",
+"Excite", "Bright sounds excite kids.",
+"Exercise", "They exercise in the park.",
+"Exist", "Such creatures exist in stories.",
+"Expect", "They expect rain soon.",
+"Explain", "She will explain the rule.",
+"Express", "He can express his ideas well.",
+"Extra", "They added an extra chair.",
+"Eye", "His eye caught the small flaw.",
+"Face", "His face turned red.",
+"Fact", "The fact was clear to all.",
+"Fail", "They fail when they rush.",
+"Fair", "Her choice was fair.",
+"Fall", "Leaves fall in autumn.",
+"Farm", "They live on a farm.",
+"Fast", "The car moved fast.",
+"Fat", "The cat grew fat.",
+"Fear", "His fear faded slowly.",
+"Feed", "They feed the birds daily.",
+"Feel", "She can feel the cold wind.",
+"Few", "Few seats were left.",
+"Field", "The field looked green.",
+"Fight", "They fight for justice.",
+"Figure", "A tall figure stood near the door.",
+"File", "She kept the file safe.",
+"Fill", "Fill the glass with milk.",
+"Final", "This is the final step.",
+"Find", "They find peace here.",
+"Fine", "The plan seems fine.",
+"Fire", "The fire warmed the room.",
+"Fish", "A fish leapt from the water.",
+"Fit", "The coat is fit for him.",
+"Fix", "They fix broken chairs.",
+"Flag", "The flag rose at dawn.",
+"Flash", "Lights flash in storms.",
+"Flat", "The land stayed flat.",
+"Flee", "Animals flee danger.",
+"Floor", "The floor felt cold.",
+"Fly", "Birds fly across the sky.",
+"Fold", "Fold the sheet in half.",
+"Food", "The food tasted mild.",
+"Foot", "His foot slipped on ice.",
+"Force", "A strong force shook the gate.",
+"Form", "The form was blank.",
+"Fork", "He used a fork to eat.",
+"Free", "The event is free for all.",
+"Fresh", "Fresh air entered the room.",
+"Friend", "Her friend called early.",
+"Gain", "They gain skill with practice.",
+"Game", "The game ended late.",
+"Gap", "A small gap formed between stones.",
+"Gas", "The gas tank was full.",
+"Gate", "The gate stayed open.",
+"Gather", "They gather fruit in baskets.",
+"General", "The general idea was clear.",
+"Get", "They get ready for class.",
+"Gift", "She got a gift from her aunt.",
+"Girl", "The girl smiled at him.",
+"Give", "They give help when needed.",
+"Glad", "She felt glad after the news.",
+"Glass", "The glass cracked on the edge.",
+"Glove", "He lost one glove.",
+"Go", "They go home early.",
+"Goal", "His goal is to learn more.",
+"Gold", "The ring was pure gold.",
+"Good", "It was a good idea.",
+"Goose", "A goose walked near the pond.",
+"Got", "She got the file yesterday.",
+"Grab", "Grab the rope tight.",
+"Grade", "His grade improved.",
+"Grand", "The hall looked grand.",
+"Grass", "Grass grew after rain.",
+"Great", "They shared a great moment.",
+"Green", "The field looked green.",
+"Grey", "The sky turned grey.",
+"Group", "The group met at the gate.",
+"Grow", "Plants grow with water.",
+"Guard", "The guard stood by the door.",
+"Guess", "Try to guess the word.",
+"Guest", "A guest arrived early.",
+"Guide", "They guide new staff.",
+"Gun", "The gun lay unused.",
+"Gut", "His gut told him to wait.",
+"Gym", "They train at the gym.",
+"Guy", "The guy waved at us.",
+"Habit", "She built a habit of reading daily.",
+"Hair", "His hair grew long this year.",
+"Half", "He ate half of the cake.",
+"Hall", "They waited in the hall.",
+"Hand", "Her hand felt cold.",
+"Handle", "They handle the tools with care.",
+"Hang", "Hang the coat on the hook.",
+"Happen", "Strange things happen at night.",
+"Happy", "She felt happy after the call.",
+"Hard", "The floor felt hard.",
+"Harm", "The storm caused no harm.",
+"Harvest", "They harvest crops in autumn.",
+"Hat", "He lost his hat.",
+"Hate", "They hate long delays.",
+"Have", "They have two cars.",
+"He", "He left early today.",
+"Head", "Her head ached after work.",
+"Health", "Good health matters.",
+"Hear", "They hear music outside.",
+"Heart", "His heart beat fast.",
+"Heat", "The heat rose at noon.",
+"Heavy", "The box felt heavy.",
+"Help", "They help new workers daily.",
+"Here", "She stayed here all night.",
+"Hide", "They hide behind the tree.",
+"High", "The hill was high.",
+"Hill", "The hill turned green.",
+"Him", "She met him at the gate.",
+"Hire", "They hire new staff soon.",
+"His", "His coat was wet.",
+"Hit", "He hit the ball far.",
+"Hold", "Hold the cup tight.",
+"Hole", "A hole formed in the road.",
+"Home", "She walked home early.",
+"Hope", "Their hope grew stronger.",
+"Horse", "The horse ran fast.",
+"Hospital", "She went to the hospital.",
+"Hot", "The tea tasted hot.",
+"Hotel", "They stayed at a hotel.",
+"Hour", "The hour passed quickly.",
+"House", "Their house stood near the sea.",
+"How", "Tell me how it works.",
+"Hug", "They hug their friend goodbye.",
+"Human", "Every human needs rest.",
+"Hunt", "Wolves hunt in groups.",
+"Hurry", "Hurry or we will be late.",
+"Hurt", "She hurt her arm.",
+"Husband", "Her husband called early.",
+"Hydrate", "They hydrate often in heat.",
+"Ice", "The ice melted fast.",
+"Idea", "Her idea solved the issue.",
+"Identify", "They identify the cause soon.",
+"If", "Call me if you leave early.",
+"Ill", "He felt ill after lunch.",
+"Image", "The image loaded slowly.",
+"Imagine", "Imagine a calm place.",
+"Impact", "The impact shook the room.",
+"Improve", "They improve each week.",
+"In", "She stayed in the room.",
+"Include", "They include all names.",
+"Income", "His income rose last year.",
+"Increase", "Costs increase during winter.",
+"Indeed", "It was indeed a shock.",
+"Index", "He checked the index first.",
+"Inside", "They sat inside the hall.",
+"Introduce", "She will introduce him soon.",
+"Invite", "They invite all friends.",
+"Iron", "The iron felt hot.",
+"Island", "The island looked quiet.",
+"Issue", "The issue needs care.",
+"Item", "Each item has a price.",
+"Its", "The bird spread its wings.",
+"It", "It fell on the floor.",
+"Inch", "He moved an inch forward.",
+"Ink", "The ink dried fast.",
+"Input", "Her input helped a lot.",
+"Interest", "His interest grew.",
+"Into", "She walked into the room.",
+"Invest", "They invest with care.",
+"Issue", "They will issue the pass.",
+"Ivory", "The statue had ivory parts.",
+"Idle", "The car stayed idle.",
+"Ideal", "It was the ideal choice.",
+"Illness", "His illness improved slowly.",
+"Image", "I cannot image that.",
+"Impact", "Heat can impact metal.",
+"Inhale", "He began to inhale slowly.",
+"Inform", "They inform us soon.",
+"Influence", "Books influence young minds.",
+"Injury", "His injury healed.",
+"Inner", "Her inner calm helped.",
+"Insert", "Insert the card there.",
+"Inspect", "They inspect the roof.",
+"Inspire", "Good stories inspire kids.",
+"Instant", "They want an instant reply.",
+"Intend", "I intend to join later.",
+"Interest", "Small signs interest her.",
+"Invent", "They invent new tools.",
+"Jam", "She spread jam on bread.",
+"Jaw", "His jaw felt stiff.",
+"Jazz", "They danced to jazz.",
+"Jeans", "She bought new jeans.",
+"Jeep", "The jeep drove across sand.",
+"Job", "He found a new job.",
+"Join", "They join the class soon.",
+"Joke", "His joke made her smile.",
+"Journal", "She wrote in her journal.",
+"Journey", "Their journey felt long.",
+"Joy", "Joy filled the room.",
+"Judge", "The judge read the note.",
+"Juice", "He drank fresh juice.",
+"Jump", "They jump over the log.",
+"Jungle", "The jungle felt dense.",
+"Junior", "She met her junior at work.",
+"Just", "He came just now.",
+"Justice", "They seek justice in court.",
+"Jacket", "His jacket kept him warm.",
+"Jar", "The jar held nuts.",
+"Jaw", "They jaw for hours.",
+"Jelly", "Kids love jelly.",
+"Jet", "A jet flew across the sky.",
+"Jewel", "The jewel shone bright.",
+"Jingle", "Coins jingle in his pocket.",
+"Jinx", "Do not jinx the plan.",
+"Jobless", "He stayed jobless for a month.",
+"Jog", "They jog in the park.",
+"Joiner", "The joiner fixed the frame.",
+"Jolly", "Her jolly mood lifted all.",
+"Journalist", "The journalist wrote a report.",
+"Journey", "They journey across towns.",
+"Joyful", "The news made him joyful.",
+"Judge", "Try not to judge too fast.",
+"Juicy", "The fruit tasted juicy.",
+"Juggle", "He can juggle three balls.",
+"July", "They met in July.",
+"Jumping", "Jumping helps build stamina.",
+"Junction", "Cars stopped at the junction.",
+"Junior", "His junior helped him.",
+"Jury", "The jury reached a decision.",
+"Justify", "They justify their choice.",
+"Juvenile", "The juvenile bird learned fast.",
+"Javelin", "He threw the javelin far.",
+"Jigsaw", "They solved the jigsaw slowly.",
+"Jolt", "The noise gave him a jolt.",
+"Journalism", "She studied journalism.",
+"Joyous", "The moment was joyous.",
+"Jumbo", "They bought a jumbo pack.",
+"Keep", "They keep the door open.",
+"Key", "She lost her key at school.",
+"Kid", "The kid ran across the yard.",
+"Kill", "Heat can kill germs.",
+"Kind", "Her kind nature helped many.",
+"King", "The king ruled wisely.",
+"Kiss", "They kiss the child goodnight.",
+"Kitchen", "She works in the kitchen.",
+"Kite", "The kite flew high.",
+"Knee", "His knee felt weak.",
+"Knew", "She knew the answer.",
+"Knife", "He used a knife to cut fruit.",
+"Knock", "Knock before you enter.",
+"Know", "They know the rule well.",
+"Knowledge", "Knowledge grows with study.",
+"Known", "He is known for honesty.",
+"Knot", "He tied a knot in the rope.",
+"Knuckle", "His knuckle hit the chair.",
+"Korean", "They tried Korean food.",
+"Keyword", "The keyword appears often.",
+"Keen", "She has a keen eye for detail.",
+"Kernel", "Each kernel popped.",
+"Kept", "He kept the note safe.",
+"Kick", "They kick the ball into the net.",
+"Kidney", "His kidney issue healed.",
+"Killer", "The killer was caught.",
+"Kindness", "Kindness brings comfort.",
+"Kingdom", "The kingdom expanded.",
+"Kit", "The kit held basic tools.",
+"Kitten", "The kitten slept near the rug.",
+"Knapsack", "His knapsack felt heavy.",
+"Knotty", "The wood felt knotty.",
+"Knitted", "She wore a knitted scarf.",
+"Kernel", "The kernel tasted sweet.",
+"Kiosk", "The kiosk closed early.",
+"Kudos", "He earned kudos for the task.",
+"Kooky", "His kooky plan made them laugh.",
+"Klutz", "He acted like a klutz today.",
+"Knight", "The knight rode into battle.",
+"Knell", "The bell gave a knell at dusk.",
+"Kelp", "Kelp washed onto the shore.",
+"Karma", "She believed in karma.",
+"Kayak", "He paddled the kayak fast.",
+"Kernel", "The kernel cracked.",
+"Keenly", "She listened keenly.",
+"Knavery", "His knavery shocked all.",
+"Kempt", "His hair looked kempt.",
+"Kudos", "She won kudos for effort.",
+"Lab", "They worked in the lab.",
+"Lack", "They lack time today.",
+"Lady", "The lady smiled at me.",
+"Lake", "The lake looked calm.",
+"Lamp", "The lamp lit the room.",
+"Land", "The land turned green.",
+"Large", "They bought a large table.",
+"Last", "This is the last page.",
+"Late", "He came late again.",
+"Laugh", "They laugh at jokes often.",
+"Lay", "Birds lay eggs in nests.",
+"Lead", "They lead the team.",
+"Leaf", "A leaf fell on the path.",
+"Learn", "Kids learn fast.",
+"Leave", "They leave at noon.",
+"Left", "The left door stayed open.",
+"Leg", "His leg hurt slightly.",
+"Lend", "She will lend her book.",
+"Let", "They let the dog in.",
+"Level", "The water level rose.",
+"Lie", "They lie on the grass.",
+"Life", "Life moves quickly.",
+"Lift", "Lift the bag with care.",
+"Light", "The light flickered.",
+"Like", "They like warm weather.",
+"Line", "A long line formed outside.",
+"Link", "He sent the link by mail.",
+"Lip", "His lip bled slightly.",
+"List", "The list grew longer.",
+"Live", "They live near the hill.",
+"Load", "Load the boxes in the van.",
+"Local", "The local store opened.",
+"Lock", "Lock the main door.",
+"Long", "It was a long walk.",
+"Look", "Look at the map first.",
+"Loose", "The lid felt loose.",
+"Lord", "The lord ruled the estate.",
+"Lose", "They lose hope at times.",
+"Lot", "A large lot stood empty.",
+"Loud", "The horn was loud.",
+"Love", "They love quiet days.",
+"Low", "The sound was low.",
+"Lucky", "He felt lucky today.",
+"Lunch", "They had lunch early.",
+"Lung", "His lung healed slowly.",
+"Lure", "Lights lure insects.",
+"Luxury", "Luxury comes at a cost.",
+"Loyal", "Her loyal friend stayed.",
+"Linen", "The linen dried outside.",
+"Machine", "The machine broke down.",
+"Mad", "She felt mad at him.",
+"Made", "He made a new plan.",
+"Mail", "The mail arrived late.",
+"Main", "The main road was closed.",
+"Make", "They make lunch daily.",
+"Male", "The male bird sang.",
+"Mall", "They went to the mall.",
+"Man", "The man waved at us.",
+"Many", "Many kids joined.",
+"Map", "The map showed the trail.",
+"March", "Soldiers march in rows.",
+"Mark", "He left a mark on the page.",
+"Market", "They met at the market.",
+"Marry", "They marry next spring.",
+"Mask", "She wore a mask.",
+"Mass", "The mass moved slowly.",
+"Match", "The match ended in a tie.",
+"Matter", "The matter needs care.",
+"May", "You may come in.",
+"Meal", "The meal tasted mild.",
+"Mean", "They mean every word.",
+"Measure", "Measure the board length.",
+"Meet", "They meet after work.",
+"Melt", "Ice will melt soon.",
+"Member", "Each member joined the vote.",
+"Memory", "Her memory improved.",
+"Mention", "They mention it often.",
+"Menu", "The menu changed today.",
+"Merry", "His merry laugh rang out.",
+"Message", "She sent a message.",
+"Metal", "The metal bent.",
+"Middle", "He stood in the middle row.",
+"Mile", "They ran a mile.",
+"Milk", "He drank milk daily.",
+"Mind", "His mind stayed sharp.",
+"Mine", "The choice was mine.",
+"Minute", "Wait a minute.",
+"Mirror", "The mirror cracked.",
+"Miss", "They miss him a lot.",
+"Mix", "Mix the flour well.",
+"Model", "The model broke.",
+"Mom", "His mom called.",
+"Money", "Money helps needs.",
+"Month", "The month ended early.",
+"Mood", "Her mood improved.",
+"Moon", "The moon glowed.",
+"More", "They need more time.",
+"Morning", "The morning felt cold.",
+"Most", "Most kids finished early.",
+"Name", "She wrote her name on the form.",
+"Near", "They sat near the pond.",
+"Neat", "His desk looked neat.",
+"Neck", "Her neck felt stiff.",
+"Need", "They need more time.",
+"Needle", "The needle fell on the floor.",
+"Negative", "The test showed a negative result.",
+"Neighbor", "Their neighbor helped them.",
+"Neither", "Neither option worked.",
+"Nest", "A bird built a nest.",
+"Net", "The net caught the ball.",
+"Never", "He never lies.",
+"New", "She bought a new dress.",
+"News", "The news came late.",
+"Next", "The next room is empty.",
+"Night", "The night turned cold.",
+"Nine", "He scored nine points.",
+"No", "No seat was free.",
+"Nod", "They nod in agreement.",
+"Noise", "The noise woke him.",
+"None", "None of the bags were full.",
+"Normal", "The day felt normal.",
+"North", "They drove toward the north.",
+"Nose", "His nose felt blocked.",
+"Not", "They did not stay long.",
+"Note", "She kept a note in her bag.",
+"Nothing", "Nothing mattered then.",
+"Notice", "Did you notice the change?",
+"Noun", "A noun names a thing.",
+"Now", "They must leave now.",
+"Nurse", "The nurse checked his pulse.",
+"Nut", "The nut cracked open.",
+"Native", "She spoke in her native tongue.",
+"Natural", "The scene looked natural.",
+"Narrow", "The lane was narrow.",
+"Navy", "He served in the navy.",
+"Nail", "The nail bent slightly.",
+"Narrate", "They narrate the story well.",
+"Negative", "The print showed a negative.",
+"Nation", "The nation grew strong.",
+"Navigation", "Navigation helped sailors.",
+"Network", "The network went down.",
+"Needy", "They helped needy families.",
+"Nerve", "His nerve failed at last.",
+"Nestle", "Puppies nestle close to their mother.",
+"Neutral", "Stay neutral in the debate.",
+"Newly", "They moved into a newly built house.",
+"Nimble", "His fingers were nimble.",
+"Noble", "He acted in a noble way.",
+"Oak", "The oak tree stood tall.",
+"Oath", "He took an oath of service.",
+"Object", "The object fell off the shelf.",
+"Observe", "They observe birds at dawn.",
+"Obvious", "The cause was obvious.",
+"Occur", "Storms occur often here.",
+"Ocean", "The ocean roared at night.",
+"Odd", "The pattern looked odd.",
+"Offer", "They offer help when needed.",
+"Office", "She works in an office.",
+"Often", "They often walk here.",
+"Oil", "The oil spilled.",
+"Old", "She kept an old letter.",
+"On", "The cup fell on the floor.",
+"Once", "They met once last year.",
+"One", "One child stayed awake.",
+"Only", "She only wanted rest.",
+"Open", "Open the door slowly.",
+"Operate", "They operate the machine.",
+"Opinion", "His opinion changed.",
+"Oppose", "They oppose the new plan.",
+"Option", "This option fits best.",
+"Order", "The order arrived early.",
+"Organ", "The organ played softly.",
+"Origin", "The origin is unknown.",
+"Other", "The other room is locked.",
+"Our", "Our team won.",
+"Out", "They went out at night.",
+"Over", "Birds flew over the tree.",
+"Own", "They own the place.",
+"Oven", "She heated the oven.",
+"Owe", "They owe him money.",
+"Owl", "The owl hooted slowly.",
+"Ox", "An ox pulled the cart.",
+"Oxygen", "Oxygen helps life grow.",
+"Obey", "He must obey the rule.",
+"Object", "They object to the plan.",
+"Occasion", "It was a special occasion.",
+"Occupied", "The seat was occupied.",
+"Offer", "The offer seemed fair.",
+"Officer", "The officer checked the gate.",
+"Offline", "The site stayed offline.",
+"Ongoing", "The project is ongoing.",
+"Organize", "They organize files daily.",
+"Outline", "She wrote an outline.",
+"Output", "The output doubled.",
+"Outdoor", "They held outdoor class.",
+"Outfit", "Her outfit looked neat.",
+"Pack", "They pack their bags.",
+"Page", "She marked the page.",
+"Paid", "He felt paid in full.",
+"Pain", "Pain shot through his leg.",
+"Paint", "They paint the wall.",
+"Pair", "She bought a pair of shoes.",
+"Pal", "His pal came over.",
+"Pan", "The pan got hot.",
+"Paper", "He folded the paper.",
+"Park", "They walked in the park.",
+"Part", "This part fits here.",
+"Party", "They held a party.",
+"Pass", "They pass the ball fast.",
+"Past", "The past year felt long.",
+"Patch", "A patch covered the hole.",
+"Path", "The path curved left.",
+"Pause", "Pause the video.",
+"Pay", "They pay the fee.",
+"Peak", "The peak was high.",
+"Peel", "Peel the fruit.",
+"Pen", "She bought a new pen.",
+"Pencil", "The pencil broke.",
+"People", "People filled the hall.",
+"Perfect", "The plan seemed perfect.",
+"Perform", "They perform on stage.",
+"Period", "The period ended.",
+"Permit", "They permit pets inside.",
+"Person", "The person smiled.",
+"Pet", "Their pet slept.",
+"Phone", "The phone rang.",
+"Photo", "She printed the photo.",
+"Pick", "Pick a card.",
+"Piece", "A piece fell off.",
+"Pig", "The pig ran around.",
+"Pile", "A pile of books fell.",
+"Pill", "He swallowed a pill.",
+"Pin", "The pin bent.",
+"Pink", "She wore pink.",
+"Pipe", "The pipe leaked.",
+"Place", "This place feels quiet.",
+"Plan", "The plan changed.",
+"Plant", "The plant grew tall.",
+"Play", "Kids play outside.",
+"Please", "Please shut the door.",
+"Plenty", "They had plenty of time.",
+"Plot", "The plot thickened.",
+"Plug", "She pulled the plug.",
+"Plus", "Two plus two is four.",
+"Point", "The point was clear.",
+"Quack", "Ducks quack near the pond.",
+"Quad", "Students met in the quad.",
+"Queen", "The queen greeted the crowd.",
+"Question", "The question was easy.",
+"Quick", "He gave a quick answer.",
+"Quickly", "They left quickly.",
+"Quiet", "The room stayed quiet.",
+"Quietly", "She spoke quietly.",
+"Quit", "They quit the game early.",
+"Quite", "She felt quite calm.",
+"Quiz", "The quiz starts soon.",
+"Quote", "They quote his words often.",
+"Queue", "A long queue formed outside.",
+"Sad", "She felt sad today.",
+"Safe", "They reached home safe.",
+"Sail", "Boats sail across the lake.",
+"Salt", "Add salt to the soup.",
+"Same", "They chose the same seat.",
+"Sand", "Sand covered the path.",
+"Save", "They save money each month.",
+"Say", "They say it often.",
+"Scan", "Scan the code first.",
+"Scare", "Loud sounds scare kids.",
+"Scene", "The scene was calm.",
+"School", "The school closed early.",
+"Science", "Science helps explain ideas.",
+"Score", "The score remained tied.",
+"Sea", "The sea looked calm.",
+"Search", "They search for clues.",
+"Seat", "She found a seat.",
+"Second", "Wait one second.",
+"Secret", "He kept a secret.",
+"See", "They see stars at night.",
+"Seed", "A seed sprouted.",
+"Seek", "They seek answers.",
+"Seem", "It may seem odd.",
+"Sell", "They sell fruit here.",
+"Send", "Please send the file.",
+"Sense", "His sense improved.",
+"Sentence", "The sentence was long.",
+"Serve", "They serve lunch daily.",
+"Set", "They set the books aside.",
+"Seven", "He scored seven points.",
+"Shadow", "A shadow moved outside.",
+"Shake", "They shake hands.",
+"Shallow", "The pool was shallow.",
+"Shape", "The shape changed.",
+"Share", "They share toys.",
+"Sharp", "The knife was sharp.",
+"She", "She left early.",
+"Sheep", "A sheep grazed nearby.",
+"Sheet", "The sheet tore.",
+"Shelf", "The shelf broke.",
+"Shell", "She picked a shell.",
+"Shine", "Stars shine bright.",
+"Ship", "The ship sailed.",
+"Shirt", "His shirt tore.",
+"Shock", "The shock faded.",
+"Shoe", "His shoe slipped off.",
+"Shoot", "They shoot arrows.",
+"Shop", "The shop opened early.",
+"Short", "The path was short.",
+"Should", "You should wait.",
+"Shout", "They shout loudly.",
+"Show", "They show the map.",
+"Shut", "Shut the window.",
+"Side", "The side gate broke.",
+"Sight", "The sight amazed them.",
+"Sign", "The sign fell.",
+"Signal", "The signal changed.",
+"Silent", "The room stayed silent.",
+"Silk", "The silk felt soft.",
+"Silly", "His joke was silly.",
+"Silver", "The ring was silver.",
+"Simple", "The task was simple.",
+"Since", "They waited since noon.",
+"Sing", "They sing daily.",
+"Single", "He bought a single ticket.",
+"Sip", "She took a sip.",
+"Sister", "His sister smiled.",
+"Sit", "Sit near the window.",
+"Site", "The site changed.",
+"Situation", "The situation improved.",
+"Size", "The size was wrong.",
+"Skill", "Her skill improved.",
+"Skin", "His skin felt dry.",
+"Sky", "The sky turned grey.",
+"Sleep", "They sleep early.",
+"Slice", "She cut a slice.",
+"Slide", "Kids slide down the ramp.",
+"Slip", "Shoes slip on ice.",
+"Slow", "The bus was slow.",
+"Small", "They bought a small table.",
+"Smart", "Her plan was smart.",
+"Smell", "Flowers smell sweet.",
+"Smile", "They smile often.",
+"Smoke", "Smoke rose from the pan.",
+"Smooth", "The stone felt smooth.",
+"Snake", "A snake moved across the path.",
+"Snow", "Snow covered the road.",
+"So", "She was so tired.",
+"Soap", "He used soap to wash.",
+"Soft", "The pillow felt soft.",
+"Soil", "The soil turned wet.",
+"Soldier", "A soldier marched by.",
+"Some", "Some seats were empty.",
+"Son", "Their son called.",
+"Song", "The song played softly.",
+"Soon", "They will leave soon.",
+"Sort", "This sort of error is common.",
+"Sound", "The sound echoed.",
+"Soup", "The soup cooled.",
+"Space", "The room had little space.",
+"Speak", "They speak clearly.",
+"Speed", "The speed increased.",
+"Spell", "She can spell the word.",
+"Spend", "They spend less now.",
+"Split", "The wood can split.",
+"Sport", "Sport keeps kids active.",
+"Spot", "A spot appeared on the wall.",
+"Spring", "Spring brings warm days.",
+
+"Table", "The table shook slightly.",
+"Tail", "The dog wagged its tail.",
+"Take", "They take the bus daily.",
+"Talk", "They talk after class.",
+"Tall", "He is tall for his age.",
+"Tap", "Tap the screen gently.",
+"Task", "The task seemed easy.",
+"Taste", "Taste the soup first.",
+"Teach", "They teach math here.",
+"Teacher", "The teacher smiled.",
+"Team", "The team won the match.",
+"Tear", "Do not tear the page.",
+"Teen", "The teen studied hard.",
+"Tell", "Please tell the truth.",
+"Temperature", "The temperature dropped.",
+"Ten", "She counted to ten.",
+"Tend", "They tend the plants daily.",
+"Term", "The term ends soon.",
+"Test", "The test starts early.",
+"Than", "He ran faster than me.",
+"Thank", "Thank your hosts.",
+"That", "That idea worked.",
+"Them", "She met them outside.",
+"Then", "We will go then.",
+"There", "They waited there.",
+"These", "These books are new.",
+"Thick", "The fog was thick.",
+"Thin", "The ice looked thin.",
+"Thing", "That thing broke.",
+"Think", "They think before acting.",
+"Third", "He took the third seat.",
+"This", "This plan works.",
+"Thirteen", "She turned thirteen.",
+"Thirty", "He wrote thirty names.",
+"Though", "They stayed though tired.",
+"Thought", "His thought was sharp.",
+"Thousand", "They counted a thousand coins.",
+"Threat", "The threat felt real.",
+"Three", "They took three cups.",
+"Through", "Walk through the gate.",
+"Throw", "Throw the ball gently.",
+"Thumb", "His thumb hurt.",
+"Ticket", "She bought a ticket.",
+"Tie", "Tie the rope tight.",
+"Tight", "The knot was tight.",
+"Time", "Time passed quickly.",
+"Tin", "The tin can rusted.",
+"Tiny", "The bug was tiny.",
+"Tip", "He left a tip.",
+"Tire", "They tire easily.",
+"Tired", "She looked tired.",
+"Title", "The title changed.",
+"To", "She went to town.",
+"Today", "They leave today.",
+"Together", "They worked together.",
+"Toilet", "The toilet leaked.",
+"Told", "She told the story.",
+"Tomorrow", "They return tomorrow.",
+"Tone", "His tone softened.",
+"Tongue", "His tongue felt numb.",
+"Too", "It was too late.",
+"Tool", "The tool broke.",
+"Tooth", "His tooth hurt.",
+"Top", "The top came loose.",
+"Topic", "The topic shifted.",
+"Torch", "The torch dimmed.",
+"Total", "The total was ten.",
+"Touch", "Do not touch the wire.",
+"Town", "The town looked quiet.",
+"Toy", "The toy broke.",
+"Track", "They ran on the track.",
+"Trade", "They trade goods.",
+"Train", "The train arrived.",
+"Travel", "They travel often.",
+"Tree", "The tree fell.",
+"Trend", "The trend continued.",
+"Trial", "The trial ended.",
+"Trick", "The trick surprised them.",
+"Trip", "They took a short trip.",
+"Trouble", "He got into trouble.",
+"Truck", "The truck stopped.",
+"True", "The story was true.",
+"Trust", "They trust their friend.",
+"Truth", "They spoke the truth.",
+"Try", "Try again later.",
+"Tube", "The tube leaked.",
+"Turn", "Turn the knob.",
+"Twelve", "The clock struck twelve.",
+"Twenty", "He wrote twenty names.",
+"Twice", "They checked twice.",
+"Twin", "The twin smiled.",
+"Twist", "Twist the cap open.",
+"Two", "They carried two bags.",
+"Ugly", "The stain looked ugly.",
+"Umbrella", "Her umbrella broke.",
+"Unable", "He was unable to move it.",
+"Uncle", "His uncle called.",
+"Under", "The cat hid under the bed.",
+"Understand", "They understand the rule.",
+"Unit", "Each unit weighs one kilo.",
+"Until", "Wait until noon.",
+"Up", "They woke up early.",
+"Upon", "She acted upon advice.",
+"Upper", "The upper floor leaked.",
+"Upset", "She felt upset today.",
+"Urban", "They live in an urban area.",
+"Urgent", "The call was urgent.",
+"Use", "They use old tools.",
+"Used", "He bought a used car.",
+"Useful", "The guide was useful.",
+"User", "The user logged in.",
+"Usual", "Their usual time changed.",
+"Usually", "They usually eat early.",
+"Utility", "The utility bill rose.",
+"Utter", "He did not utter a word.",
+"Utter", "It was utter silence.",
+"Uphill", "They walked uphill.",
+"Uproot", "Storms uproot trees.",
+"Upload", "She will upload the file.",
+"Update", "They update the list.",
+"Upgrade", "They upgrade the system.",
+"Uprise", "Smoke may uprise slowly.",
+"Upside", "The upside was clear.",
+"Upswing", "Sales saw an upswing.",
+"Uptake", "The uptake increased.",
+"Uptown", "They moved uptown.",
+"Unfair", "The rule felt unfair.",
+"Unfit", "The shoes were unfit.",
+"Unfold", "They unfold the sheet.",
+"Unite", "The groups unite today.",
+"Unkind", "His remark was unkind.",
+"Unpack", "They unpack the boxes.",
+"Unplug", "Unplug the charger.",
+"Unseen", "She stepped into unseen danger.",
+"Untie", "They untie the knot.",
+"Unusual", "The sound was unusual.",
+"Vacant", "The room was vacant.",
+"Vacation", "Their vacation ended.",
+"Vacuum", "He fixed the vacuum.",
+"Vague", "Her answer was vague.",
+"Valid", "The ticket was valid.",
+"Valley", "The valley looked green.",
+"Value", "The value increased.",
+"Van", "The van stopped.",
+"Vast", "The land was vast.",
+"Vegetable", "She cut a vegetable.",
+"Vehicle", "The vehicle stopped.",
+"Very", "He was very tired.",
+"Vessel", "The vessel floated.",
+"Vote", "They vote tomorrow.",
+"View", "The view was clear.",
+"Village", "The village grew.",
+"Visit", "They visit often.",
+"Voice", "His voice softened.",
+"Void", "The box was void inside.",
+"Volunteer", "The volunteer helped.",
+"Vote", "The vote was tied.",
+"Vowel", "A vowel makes sound.",
+"Vow", "They vow to try harder.",
+"Vary", "Prices vary each day.",
+"Vastly", "The plan improved vastly.",
+"Verify", "Please verify the data.",
+"Venture", "They venture outside.",
+"Version", "This version is new.",
+"Vertical", "The line stayed vertical.",
+"Very", "The very idea shocked him.",
+"Vibrate", "Phones vibrate often.",
+"Victory", "The victory felt sweet.",
+"Video", "The video paused.",
+"Viewpoint", "His viewpoint shifted.",
+"Village", "The village grew fast.",
+"Violet", "The violet bloomed.",
+"Violent", "The storm turned violent.",
+"Virus", "The virus spread quickly.",
+"Visit", "Their visit lasted hours.",
+"Vital", "Water is vital.",
+"Vitamin", "The vitamin helped.",
+"Voice", "They voice concerns.",
+"Volume", "The volume rose.",
+"Vote", "Citizens vote yearly.",
+"Voter", "Each voter signed.",
+"Voyage", "The voyage took months.",
+"Vulgar", "The joke was vulgar.",
+"Vulnerable", "The child felt vulnerable.",
+"Valve", "The valve leaked.",
+"Variety", "The shop had variety.",
+"Vehicle", "The vehicle turned left.",
+"Vendor", "The vendor arrived early.",
+"Venom", "The snake has venom.",
+"Vent", "The vent blew air.",
+"Verify", "They verify each step.",
+"Wage", "His wage increased.",
+"Wait", "Please wait here.",
+"Wake", "They wake early.",
+"Walk", "They walk to school.",
+"Wall", "The wall cracked.",
+"Want", "They want more time.",
+"War", "The war lasted years.",
+"Warm", "The room felt warm.",
+"Warn", "They warn others.",
+"Wash", "Wash your hands.",
+"Waste", "Do not waste food.",
+"Watch", "They watch birds.",
+"Water", "The water boiled.",
+"Wave", "A wave hit the shore.",
+"Way", "This way is shorter.",
+"We", "We met yesterday.",
+"Weak", "She felt weak.",
+"Wealth", "Their wealth grew.",
+"Weapon", "The weapon was locked.",
+"Wear", "They wear coats.",
+"Weather", "The weather cooled.",
+"Web", "A spider built a web.",
+"Wedding", "The wedding was grand.",
+"Week", "The week passed fast.",
+"Weigh", "They weigh the fruit.",
+"Weight", "His weight changed.",
+"Welcome", "They welcome guests.",
+"Well", "She sings well.",
+"West", "The sun set in the west.",
+"Wet", "His shirt was wet.",
+"Whale", "A whale surfaced.",
+"What", "What did he say?",
+"Wheel", "The wheel turned.",
+"When", "When will you come?",
+"Where", "Where do you live?",
+"Whether", "Decide whether to stay.",
+"Which", "Which seat is yours?",
+"While", "They waited while I worked.",
+"Whip", "Do not whip the cream too long.",
+"Whisper", "They whisper secrets.",
+"White", "The wall was white.",
+"Whole", "He ate the whole cake.",
+"Whose", "Whose bag is this?",
+"Why", "Why did you leave?",
+"Wide", "The road is wide.",
+"Wild", "The wild storm grew.",
+"Will", "They will return.",
+"Win", "They win often.",
+"Wind", "The wind blew cold.",
+"Window", "The window cracked.",
+"Wine", "The wine spilled.",
+"Wing", "The bird broke its wing.",
+"Winter", "Winter came early.",
+"Wire", "The wire sparked.",
+"Wise", "His choice was wise.",
+"Wish", "They wish for peace.",
+"With", "She walked with him.",
+"Within", "Stay within limits.",
+"Without", "They left without bags.",
+"Woman", "The woman smiled.",
+"Wonder", "They wonder why.",
+"Wood", "The wood cracked.",
+"Word", "The word confused her.",
+"Work", "They work hard.",
+"Worker", "The worker arrived early.",
+"World", "The world changed.",
+"Worry", "Do not worry.",
+"Worse", "The pain got worse.",
+"Worst", "It was the worst day.",
+"Worth", "The worth was clear.",
+"Would", "He would try again.",
+"Wrap", "Wrap the gift.",
+"Write", "They write daily.",
+"Wrong", "The answer was wrong.",
+"Wrist", "His wrist hurt.",
+"Wrongly", "The file was wrongly named.",
+"Wreck", "The wreck blocked the road.",
+"Wrestle", "Kids wrestle for fun.",
+"Wriggle", "Worms wriggle in soil.",
+"Widen", "They widen the road.",
+"Wipe", "Wipe the table.",
+"Wire", "They wire the house.",
+"Wink", "He gave a wink.",
+"Wisdom", "Wisdom grows with age.",
+"Willing", "She was willing to help.",
+"Witness", "The witness spoke.",
+"Wonder", "His eyes filled with wonder.",
+"Wool", "The wool felt soft.",
+"Worthwhile", "The effort was worthwhile.",
+"X-ray", "The doctor checked the X-ray.",
+"Xylophone", "The child played a xylophone.",
+"Xenon", "The lamp used xenon gas.",
+"Xerox", "They will xerox the notes.",
+"X-axis", "The graph showed the x-axis.",
+"Xenial", "They offered xenial kindness.",
+"Xylo", "The xylo part cracked.",
+"Xenophobia", "Xenophobia harms society.",
+"Yard", "Kids played in the yard.",
+"Yawn", "He began to yawn.",
+"Year", "The year passed fast.",
+"Yellow", "She wore a yellow dress.",
+"Yes", "Yes, I agree.",
+"Yet", "They haven’t left yet.",
+"Yield", "Cars yield at the sign.",
+"Yogurt", "She ate yogurt.",
+"Young", "The young child laughed.",
+"Your", "Your phone rang.",
+"Youth", "His youth passed quickly.",
+"You", "You look tired.",
+"Yours", "This book is yours.",
+"Yolk", "The yolk spilled.",
+"Yearly", "They meet yearly.",
+"Yell", "Do not yell inside.",
+"Yonder", "The hill stood yonder.",
+"Yield", "The crop yield grew.",
+"Yacht", "The yacht sailed.",
+"Yahoo", "He heard a yahoo of joy.",
+"Yule", "They celebrated Yule.",
+"Yarn", "She bought yarn.",
+"Yelp", "The dog gave a yelp.",
+"Yon", "He pointed to yon hill.",
+"Yodel", "They yodel on the trail.",
+"Yummy", "The cake tasted yummy.",
+"Zebra", "The zebra ran fast.",
+"Zero", "The score was zero.",
+"Zest", "She added zest to the dish.",
+"Zip", "Zip the bag shut.",
+"Zone", "This zone is quiet.",
+"Zoo", "They visited the zoo.",
+"Zoom", "Cars zoom past quickly.",
+"Zigzag", "The road formed a zigzag.",
+"Zinc", "The roof used zinc sheets.",
+"Zipper", "The zipper broke.",
+"Zeal", "His zeal impressed them.",
+"Zen", "The room had a zen calm.",
+"Zonal", "They studied zonal change.",
+"Zodiac", "She read the zodiac chart.",
+"Zombie", "Kids joked about a zombie.",
+"Zoom", "The camera’s zoom failed.",
+"Zookeeper", "The zookeeper fed the animals.",
+"Zillion", "He heard that a zillion times.",
+"Zone", "They zone the land.",
+"Zesty", "The sauce tasted zesty."
+];
+
+let currentIndex = 0;
+let currentWords = [];
+let selectedVoice = null;
+let pronunciationSpeed = 0.95;
+let readFullSentence = false;
+let englishVisible = true;
+
+const englishDiv = document.getElementById("english");
+const dariDiv = document.getElementById("dari");
+const pashtoDiv = document.getElementById("pashto");
+const input = document.getElementById("input");
+const progress = document.getElementById("progress");
+const completeMessage = document.getElementById("completeMessage");
+const restartBtn = document.getElementById("restartBtn");
+const pronounceBtn = document.getElementById("pronounceBtn");
+const speedControl = document.getElementById("speedControl");
+const speedValue = document.getElementById("speedValue");
+const fullSentenceCheckbox = document.getElementById("fullSentenceCheckbox");
+
+function loadVoices() {
+    const voices = speechSynthesis.getVoices();
+    selectedVoice =
+        voices.find(v => v.name.includes("Aria")) ||
+        voices.find(v => v.name.includes("Zira")) ||
+        voices.find(v => v.lang === "en-US");
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+speedControl.addEventListener("input", () => {
+    pronunciationSpeed = parseFloat(speedControl.value);
+    speedValue.textContent = pronunciationSpeed.toFixed(2) + "x";
+});
+
+fullSentenceCheckbox.addEventListener("change", () => {
+    readFullSentence = fullSentenceCheckbox.checked;
+});
+
+function pronounceSentence(sentence, callback){
+    if(readFullSentence){
+        const utter = new SpeechSynthesisUtterance(sentence);
+        utter.rate = pronunciationSpeed;
+        utter.lang = "en-US";
+        if(selectedVoice) utter.voice = selectedVoice;
+        utter.onend = callback || function(){};
+        speechSynthesis.speak(utter);
+    }else{
+        const words = sentence.split(" ");
+        let currentWordIndex = 0;
+        function speakNext(){
+            if(currentWordIndex >= words.length){
+                if(callback) callback();
+                return;
+            }
+            const word = words[currentWordIndex];
+            highlightWord(currentWordIndex);
+            const utter = new SpeechSynthesisUtterance(word);
+            utter.rate = pronunciationSpeed;
+            utter.lang = "en-US";
+            if(selectedVoice) utter.voice = selectedVoice;
+            utter.onend = ()=>{
+                currentWordIndex++;
+                speakNext();
+            };
+            speechSynthesis.speak(utter);
+        }
+        speakNext();
+    }
+}
+
+function highlightWord(index){
+    if(!englishVisible) return;
+    const spans = englishDiv.querySelectorAll(".word");
+    spans.forEach((span,i)=>{
+        span.classList.toggle("current", i===index);
+    });
+}
+
+async function translate(text, lang){
+    try{
+        const response = await fetch(
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${lang}&dt=t&q=${encodeURIComponent(text)}`
+        );
+        const data = await response.json();
+        return data[0][0][0];
+    }catch{return "Error";}
+}
+
+async function showSentence(){
+    englishVisible = true;
+    const sentence = sentences[currentIndex];
+    currentWords = sentence.split(" ");
+    englishDiv.innerHTML = currentWords.map(w=>`<span class="word">${w}</span>`).join(" ");
+    englishDiv.style.display="block";
+    dariDiv.textContent = "Translating...";
+    pashtoDiv.textContent = "";
+    input.value = "";
+    input.focus();
+    pronounceBtn.style.display = "none";
+
+    const dari = await translate(sentence,"fa");
+    dariDiv.textContent = dari;
+    const pashto = await translate(sentence,"ps");
+    pashtoDiv.textContent = pashto;
+
+    updateProgress();
+}
+
+function hideEnglish(){
+    englishVisible = false;
+    englishDiv.style.display="none";
+    pronounceBtn.style.display="inline-block";
+}
+
+function updateProgress(){
+    const percent = (currentIndex/sentences.length)*100;
+    progress.style.width = percent+"%";
+}
+
+showSentence();
+
+let phase = 1; // 1 = initial visible English, 2 = hidden English
+
+input.addEventListener("input", ()=>{
+    const typed = input.value.trim();
+    const sentence = sentences[currentIndex];
+
+    if(phase === 1){
+        // Phase 1: User types visible English
+        if(typed.toLowerCase()===sentence.toLowerCase()){
+            input.disabled = true;
+            pronounceSentence(sentence, ()=>{
+                hideEnglish();
+                input.disabled = false;
+                input.value = "";
+                phase = 2; // switch to hidden English phase
+            });
+        }
+    } else if(phase === 2){
+        // Phase 2: User types hidden English
+        if(typed.toLowerCase()===sentence.toLowerCase()){
+            input.disabled = true;
+            // move to next sentence
+            currentIndex++;
+            if(currentIndex < sentences.length){
+                phase = 1; // reset phase for next sentence
+                showSentence();
+                input.disabled = false;
+            } else {
+                progress.style.width = "100%";
+                completeMessage.style.display = "block";
+                restartBtn.style.display = "inline-block";
+            }
+        }
+    }
+});
+
+// Pronounce button logic
+pronounceBtn.addEventListener("click", ()=>{
+    const sentence = sentences[currentIndex];
+    pronounceSentence(sentence);
+});
+
+// Restart
+restartBtn.addEventListener("click", ()=>{
+    currentIndex=0;
+    input.disabled=false;
+    completeMessage.style.display="none";
+    restartBtn.style.display="none";
+    pronounceBtn.style.display="none";
+    progress.style.width="0%";
+    showSentence();
+});
+</script>
+
+</body>
+</html>
